@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alphadesign — Font & Vector Studio</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'monospace']
+      },
+      colors: {
+        backdrop: '#0d0d10',
+        panel: '#141419',
+        surface: '#1d1d24',
+        elevated: '#24242d',
+        hairline: '#272730',
+        ink: '#ececf1',
+        muted: '#8e8ea0',
+        indigoAccent: '#6366f1',
+        indigoHover: '#4f46e5',
+        cyanHandle: '#38bdf8',
+        amberNode: '#f59e0b',
+        emeraldNode: '#10b981'
+      }
+    }
+  }
+};
+</script>
+<style>
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d0d10;
+  color: #ececf1;
+  font-family: 'Inter', system-ui, sans-serif;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #272730; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #3b3b49; }
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  background: #272730;
+  border-radius: 9999px;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #6366f1;
+  border: 2px solid #0d0d10;
+  cursor: pointer;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.canvas-bg {
+  background-color: #0d0d10;
+  background-image: radial-gradient(#1f1f27 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+</style>
+</head>
+<body class="h-screen w-screen flex flex-col bg-backdrop text-ink">
+<input type="file" id="importFontInput" accept=".ttf,.otf,.woff" class="hidden">
+<header class="h-12 bg-panel border-b border-hairline px-3 flex items-center justify-between gap-2 shrink-0 z-30">
+  <div class="flex items-center gap-2.5 min-w-0">
+    <div class="w-7 h-7 rounded-md bg-indigoAccent flex items-center justify-center text-white font-bold text-xs tracking-tight shrink-0 shadow-sm">A</div>
+    <span class="text-xs font-semibold tracking-tight text-ink hidden sm:inline">Alphadesign</span>
+    <div class="h-4 w-px bg-hairline hidden sm:block"></div>
+    <input id="headerFontName" type="text" value="AlphaSans" class="text-xs font-medium bg-transparent hover:bg-surface focus:bg-surface border border-transparent focus:border-indigoAccent rounded px-2 py-1 outline-none w-28 sm:w-36 text-ink transition">
+    <div class="flex items-center gap-0.5 ml-1">
+      <button id="undoBtn" title="Undo (Ctrl+Z)" class="p-1.5 rounded hover:bg-surface text-muted hover:text-ink disabled:opacity-30 transition"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i></button>
+      <button id="redoBtn" title="Redo (Ctrl+Shift+Z)" class="p-1.5 rounded hover:bg-surface text-muted hover:text-ink disabled:opacity-30 transition"><i data-lucide="redo-2" class="w-3.5 h-3.5"></i></button>
+    </div>
+  </div>
+  <nav class="flex items-center bg-backdrop p-0.5 rounded-lg border border-hairline">
+    <button data-mode="draw" class="mode-btn px-3 py-1 text-[11px] font-medium rounded-md transition flex items-center gap-1.5 bg-surface text-ink">
+      <i data-lucide="pen-tool" class="w-3 h-3"></i><span>Draw</span>
+    </button>
+    <button data-mode="test" class="mode-btn px-3 py-1 text-[11px] font-medium rounded-md transition flex items-center gap-1.5 text-muted hover:text-ink">
+      <i data-lucide="type" class="w-3 h-3"></i><span>Test & Kern</span>
+    </button>
+    <button data-mode="info" class="mode-btn px-3 py-1 text-[11px] font-medium rounded-md transition flex items-center gap-1.5 text-muted hover:text-ink">
+      <i data-lucide="sliders-horizontal" class="w-3 h-3"></i><span>Metrics & Info</span>
+    </button>
+  </nav>
+  <div class="flex items-center gap-1.5 shrink-0">
+    <button id="importBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium bg-surface hover:bg-elevated border border-hairline text-ink rounded-md transition">
+      <i data-lucide="upload" class="w-3 h-3"></i><span class="hidden sm:inline">Import</span>
+    </button>
+    <button id="exportBtn" class="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold bg-indigoAccent hover:bg-indigoHover text-white rounded-md transition">
+      <i data-lucide="download" class="w-3 h-3"></i><span>Export .TTF</span>
+    </button>
+  </div>
+</header>
+<main class="flex-1 flex min-h-0 overflow-hidden relative">
+  <aside id="leftPanel" class="w-56 bg-panel border-r border-hairline flex flex-col shrink-0 z-20">
+    <div class="p-2.5 border-b border-hairline space-y-2">
+      <div class="relative">
+        <i data-lucide="search" class="w-3 h-3 text-muted absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+        <input id="glyphSearch" type="text" placeholder="Search glyphs..." class="w-full pl-7 pr-2 py-1 text-[11px] bg-backdrop border border-hairline rounded focus:outline-none focus:border-indigoAccent text-ink placeholder-muted">
+      </div>
+      <div class="flex gap-1 flex-wrap">
+        <button data-cat="all" class="cat-btn px-1.5 py-0.5 text-[10px] font-medium rounded bg-indigoAccent text-white">All</button>
+        <button data-cat="upper" class="cat-btn px-1.5 py-0.5 text-[10px] font-medium rounded bg-surface text-muted hover:text-ink">A-Z</button>
+        <button data-cat="lower" class="cat-btn px-1.5 py-0.5 text-[10px] font-medium rounded bg-surface text-muted hover:text-ink">a-z</button>
+        <button data-cat="num" class="cat-btn px-1.5 py-0.5 text-[10px] font-medium rounded bg-surface text-muted hover:text-ink">0-9</button>
+        <button data-cat="sym" class="cat-btn px-1.5 py-0.5 text-[10px] font-medium rounded bg-surface text-muted hover:text-ink">Sym</button>
+      </div>
+    </div>
+    <div id="glyphGrid" class="flex-1 overflow-y-auto p-2 grid grid-cols-4 gap-1 content-start"></div>
+    <div class="p-2 border-t border-hairline">
+      <button id="addGlyphBtn" class="w-full py-1.5 text-[11px] font-medium bg-surface hover:bg-elevated border border-hairline rounded text-ink flex items-center justify-center gap-1 transition">
+        <i data-lucide="plus" class="w-3 h-3"></i>Add Glyph
+      </button>
+    </div>
+  </aside>
+  <section id="viewDraw" class="flex-1 flex flex-col min-w-0 relative overflow-hidden">
+    <div class="h-10 bg-panel/95 border-b border-hairline px-2 flex items-center justify-between gap-2 shrink-0 z-20 overflow-x-auto">
+      <div class="flex items-center gap-0.5">
+        <button data-tool="select" title="Select / Node Edit (V / A)" class="tool-btn p-1.5 rounded bg-indigoAccent text-white transition"><i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5"></i></button>
+        <button data-tool="pen" title="Pen Tool (P)" class="tool-btn p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="pen-tool" class="w-3.5 h-3.5"></i></button>
+        <button data-tool="rect" title="Rectangle (R)" class="tool-btn p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="square" class="w-3.5 h-3.5"></i></button>
+        <button data-tool="ellipse" title="Ellipse (O)" class="tool-btn p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="circle" class="w-3.5 h-3.5"></i></button>
+        <button data-tool="pan" title="Pan (H / Space)" class="tool-btn p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="hand" class="w-3.5 h-3.5"></i></button>
+        <div class="h-4 w-px bg-hairline mx-1"></div>
+        <button id="deleteSelBtn" title="Delete Selected (Del)" class="p-1.5 rounded text-muted hover:bg-surface hover:text-rose-400 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        <button id="dupSelBtn" title="Duplicate Contour (Ctrl+D)" class="p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+        <button id="reverseBtn" title="Reverse Winding" class="p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="repeat" class="w-3.5 h-3.5"></i></button>
+        <button id="closePathBtn" title="Close/Open Path" class="p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="link" class="w-3.5 h-3.5"></i></button>
+        <button id="flipHBtn" title="Flip Horizontal" class="p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5"></i></button>
+        <button id="flipVBtn" title="Flip Vertical" class="p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="flip-vertical-2" class="w-3.5 h-3.5"></i></button>
+        <div class="h-4 w-px bg-hairline mx-1"></div>
+        <button data-align="left" title="Align Left" class="align-btn p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="align-start-vertical" class="w-3.5 h-3.5"></i></button>
+        <button data-align="cx" title="Align Center X" class="align-btn p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="align-center-vertical" class="w-3.5 h-3.5"></i></button>
+        <button data-align="right" title="Align Right" class="align-btn p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="align-end-vertical" class="w-3.5 h-3.5"></i></button>
+        <button data-align="top" title="Align Top" class="align-btn p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="align-start-horizontal" class="w-3.5 h-3.5"></i></button>
+        <button data-align="cy" title="Align Center Y" class="align-btn p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="align-center-horizontal" class="w-3.5 h-3.5"></i></button>
+        <button data-align="bottom" title="Align Bottom" class="align-btn p-1.5 rounded text-muted hover:bg-surface hover:text-ink transition"><i data-lucide="align-end-horizontal" class="w-3.5 h-3.5"></i></button>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1 bg-backdrop border border-hairline rounded px-1.5 py-0.5">
+          <i data-lucide="layers" class="w-3 h-3 text-muted"></i>
+          <select id="ghostSelect" class="bg-transparent text-[10px] text-ink outline-none cursor-pointer">
+            <option value="" class="bg-panel">Ghost: Off</option>
+          </select>
+        </div>
+        <button id="snapBtn" class="px-2 py-1 text-[10px] font-medium rounded bg-indigoAccent text-white transition">Snap</button>
+        <button id="fillBtn" class="px-2 py-1 text-[10px] font-medium rounded bg-surface border border-hairline text-ink transition">Fill</button>
+        <div class="flex items-center bg-backdrop border border-hairline rounded">
+          <button id="zoomOutBtn" class="px-1.5 py-0.5 text-muted hover:text-ink text-xs">-</button>
+          <span id="zoomReadout" class="text-[10px] font-mono w-10 text-center text-ink">100%</span>
+          <button id="zoomInBtn" class="px-1.5 py-0.5 text-muted hover:text-ink text-xs">+</button>
+          <button id="fitBtn" title="Fit to View (0)" class="px-1.5 py-0.5 text-muted hover:text-ink border-l border-hairline text-[10px]">0</button>
+        </div>
+      </div>
+    </div>
+    <div id="canvasWrap" class="flex-1 w-full h-full relative canvas-bg overflow-hidden">
+      <canvas id="editorCanvas" class="w-full h-full block"></canvas>
+    </div>
+    <div class="h-6 bg-panel border-t border-hairline px-3 flex items-center justify-between text-[10px] font-mono text-muted shrink-0">
+      <div class="flex items-center gap-4">
+        <span id="statusGlyph" class="text-ink font-semibold">A (U+0041)</span>
+        <span id="statusCoords">X: 0  Y: 0</span>
+        <span id="statusSel">0 nodes selected</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <span id="statusContours">0 contours</span>
+        <span id="statusTool">Tool: Select</span>
+      </div>
+    </div>
+  </section>
+  <aside id="rightPanel" class="w-64 bg-panel border-l border-hairline hidden lg:flex flex-col shrink-0 overflow-y-auto z-20">
+    <div class="p-3 border-b border-hairline space-y-2.5">
+      <div class="text-[10px] font-semibold uppercase tracking-wider text-muted">Node Inspector</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <div class="bg-backdrop border border-hairline rounded px-2 py-1 flex items-center justify-between">
+          <span class="text-[10px] text-muted">X</span>
+          <input id="nodeX" type="number" class="w-16 bg-transparent text-right text-[11px] font-mono text-ink outline-none">
+        </div>
+        <div class="bg-backdrop border border-hairline rounded px-2 py-1 flex items-center justify-between">
+          <span class="text-[10px] text-muted">Y</span>
+          <input id="nodeY" type="number" class="w-16 bg-transparent text-right text-[11px] font-mono text-ink outline-none">
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-1">
+        <button data-ntype="corner" class="ntype-btn py-1 text-[10px] font-medium rounded bg-surface border border-hairline text-amberNode hover:bg-elevated transition">Corner</button>
+        <button data-ntype="smooth" class="ntype-btn py-1 text-[10px] font-medium rounded bg-surface border border-hairline text-emeraldNode hover:bg-elevated transition">Smooth</button>
+        <button data-ntype="symmetric" class="ntype-btn py-1 text-[10px] font-medium rounded bg-surface border border-hairline text-cyanHandle hover:bg-elevated transition">Sym</button>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 pt-1">
+        <div class="bg-backdrop border border-hairline rounded px-2 py-1 flex items-center justify-between">
+          <span class="text-[9px] text-cyanHandle">InX</span>
+          <input id="nodeInX" type="number" class="w-12 bg-transparent text-right text-[10px] font-mono text-ink outline-none">
+        </div>
+        <div class="bg-backdrop border border-hairline rounded px-2 py-1 flex items-center justify-between">
+          <span class="text-[9px] text-cyanHandle">InY</span>
+          <input id="nodeInY" type="number" class="w-12 bg-transparent text-right text-[10px] font-mono text-ink outline-none">
+        </div>
+        <div class="bg-backdrop border border-hairline rounded px-2 py-1 flex items-center justify-between">
+          <span class="text-[9px] text-cyanHandle">OutX</span>
+          <input id="nodeOutX" type="number" class="w-12 bg-transparent text-right text-[10px] font-mono text-ink outline-none">
+        </div>
+        <div class="bg-backdrop border border-hairline rounded px-2 py-1 flex items-center justify-between">
+          <span class="text-[9px] text-cyanHandle">OutY</span>
+          <input id="nodeOutY" type="number" class="w-12 bg-transparent text-right text-[10px] font-mono text-ink outline-none">
+        </div>
+      </div>
+    </div>
+    <div class="p-3 border-b border-hairline space-y-2.5">
+      <div class="text-[10px] font-semibold uppercase tracking-wider text-muted">Spacing & Sidebearings</div>
+      <div class="space-y-1">
+        <div class="flex justify-between text-[11px]">
+          <span class="text-muted">Advance Width</span>
+          <input id="advInput" type="number" class="w-14 bg-backdrop border border-hairline rounded px-1 text-right font-mono text-[11px] text-ink outline-none">
+        </div>
+        <input id="advSlider" type="range" min="100" max="1200" step="10" class="w-full">
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <div class="bg-backdrop border border-hairline rounded px-2 py-1">
+          <span class="block text-[9px] text-muted uppercase">LSB</span>
+          <input id="lsbInput" type="number" class="w-full bg-transparent text-xs font-mono text-ink outline-none">
+        </div>
+        <div class="bg-backdrop border border-hairline rounded px-2 py-1">
+          <span class="block text-[9px] text-muted uppercase">RSB</span>
+          <input id="rsbInput" type="number" class="w-full bg-transparent text-xs font-mono text-ink outline-none">
+        </div>
+      </div>
+    </div>
+    <div class="p-3 border-b border-hairline space-y-2">
+      <div class="text-[10px] font-semibold uppercase tracking-wider text-muted">Transforms</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="scaleUpBtn" class="py-1 text-[11px] bg-surface hover:bg-elevated border border-hairline rounded transition">Scale +5%</button>
+        <button id="scaleDownBtn" class="py-1 text-[11px] bg-surface hover:bg-elevated border border-hairline rounded transition">Scale -5%</button>
+        <button id="slantPosBtn" class="py-1 text-[11px] bg-surface hover:bg-elevated border border-hairline rounded transition">Slant +8°</button>
+        <button id="slantNegBtn" class="py-1 text-[11px] bg-surface hover:bg-elevated border border-hairline rounded transition">Slant -8°</button>
+        <button id="centerBtn" class="col-span-2 py-1 text-[11px] bg-surface hover:bg-elevated border border-hairline rounded transition">Center in Width</button>
+      </div>
+    </div>
+    <div class="p-3 space-y-2 flex-1">
+      <div class="flex items-center justify-between">
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-muted">Contours</span>
+        <span id="contourBadge" class="text-[10px] font-mono text-muted">0</span>
+      </div>
+      <div id="contourList" class="space-y-1 max-h-40 overflow-y-auto"></div>
+      <button id="clearGlyphBtn" class="w-full py-1.5 text-[11px] bg-surface hover:bg-rose-500/20 border border-hairline hover:border-rose-500/50 text-rose-400 rounded transition">Clear Glyph</button>
+    </div>
+  </aside>
+  <section id="viewTest" class="hidden flex-1 flex-col bg-backdrop overflow-y-auto">
+    <div class="max-w-5xl w-full mx-auto p-6 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
+        <div>
+          <h2 class="text-lg font-semibold text-ink">Test & Kerning Specimen</h2>
+          <p class="text-xs text-muted">Live vector rendering with adjustable tracking, line height, and kerning pairs.</p>
+        </div>
+        <div class="flex gap-1.5 flex-wrap">
+          <button data-sample="Alphadesign Studio" class="sample-btn px-2.5 py-1 text-[11px] bg-surface hover:bg-elevated border border-hairline rounded">Headline</button>
+          <button data-sample="ABCDEFGHIJKLMNOPQRSTUVWXYZ&#10;abcdefghijklmnopqrstuvwxyz&#10;0123456789 !?.,;:-" class="sample-btn px-2.5 py-1 text-[11px] bg-surface hover:bg-elevated border border-hairline rounded">Full Set</button>
+          <button data-sample="Hamburgefonstiv" class="sample-btn px-2.5 py-1 text-[11px] bg-surface hover:bg-elevated border border-hairline rounded">Hamburgefonstiv</button>
+          <button data-sample="AV AW AT To LT We VA Yo" class="sample-btn px-2.5 py-1 text-[11px] bg-surface hover:bg-elevated border border-hairline rounded">Kern Pairs</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-panel border border-hairline rounded-lg p-4">
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]"><span class="text-muted">Size</span><span id="testSizeVal" class="font-mono text-ink">68px</span></div>
+          <input id="testSize" type="range" min="18" max="160" value="68" class="w-full">
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]"><span class="text-muted">Line Height</span><span id="testLineVal" class="font-mono text-ink">1.35</span></div>
+          <input id="testLine" type="range" min="0.8" max="2.4" step="0.05" value="1.35" class="w-full">
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]"><span class="text-muted">Tracking</span><span id="testTrackVal" class="font-mono text-ink">0</span></div>
+          <input id="testTrack" type="range" min="-80" max="200" step="5" value="0" class="w-full">
+        </div>
+      </div>
+      <textarea id="testInput" rows="3" class="w-full p-3 bg-panel border border-hairline rounded-lg text-xs font-mono text-ink outline-none focus:border-indigoAccent resize-y">Alphadesign Studio
+ABCDEFGHIJKLMNOPQRSTUVWXYZ
+abcdefghijklmnopqrstuvwxyz 0123456789</textarea>
+      <div class="bg-panel border border-hairline rounded-xl p-6 min-h-[220px] overflow-x-auto">
+        <canvas id="testCanvas" class="w-full block"></canvas>
+      </div>
+      <div class="bg-panel border border-hairline rounded-xl p-5 space-y-2">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-muted mb-2">Waterfall</div>
+        <canvas id="waterfallCanvas" class="w-full block"></canvas>
+      </div>
+      <div class="space-y-3">
+        <div class="text-sm font-semibold text-ink">Kerning Pairs</div>
+        <div id="kernGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+    </div>
+  </section>
+  <section id="viewInfo" class="hidden flex-1 flex-col bg-backdrop overflow-y-auto">
+    <div class="max-w-3xl w-full mx-auto p-6 space-y-6">
+      <div class="border-b border-hairline pb-4">
+        <h2 class="text-lg font-semibold text-ink">Metrics & Font Info</h2>
+        <p class="text-xs text-muted">OpenType table metadata and vertical proportions used on TTF export.</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="space-y-1">
+          <label class="text-[11px] text-muted">Font Family</label>
+          <input id="metaFamily" type="text" class="w-full px-3 py-2 text-xs bg-panel border border-hairline rounded-md text-ink outline-none focus:border-indigoAccent">
+        </div>
+        <div class="space-y-1">
+          <label class="text-[11px] text-muted">Style</label>
+          <select id="metaStyle" class="w-full px-3 py-2 text-xs bg-panel border border-hairline rounded-md text-ink outline-none focus:border-indigoAccent">
+            <option>Regular</option>
+            <option>Medium</option>
+            <option>SemiBold</option>
+            <option>Bold</option>
+            <option>Italic</option>
+            <option>Light</option>
+          </select>
+        </div>
+        <div class="space-y-1">
+          <label class="text-[11px] text-muted">Version</label>
+          <input id="metaVersion" type="text" value="1.0" class="w-full px-3 py-2 text-xs bg-panel border border-hairline rounded-md text-ink outline-none focus:border-indigoAccent">
+        </div>
+        <div class="space-y-1">
+          <label class="text-[11px] text-muted">Copyright</label>
+          <input id="metaCopyright" type="text" value="© 2026 Alphadesign" class="w-full px-3 py-2 text-xs bg-panel border border-hairline rounded-md text-ink outline-none focus:border-indigoAccent">
+        </div>
+      </div>
+      <div class="bg-panel border border-hairline rounded-xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]"><span class="text-muted">Units per Em</span><span id="mUpmVal" class="font-mono text-ink">1000</span></div>
+          <input id="mUpm" type="number" value="1000" class="w-full px-2 py-1 text-xs font-mono bg-backdrop border border-hairline rounded text-ink outline-none">
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]"><span class="text-muted">Ascender</span><span id="mAscVal" class="font-mono text-ink">800</span></div>
+          <input id="mAsc" type="range" min="600" max="1200" value="800" class="w-full">
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]"><span class="text-muted">Cap Height</span><span id="mCapVal" class="font-mono text-ink">700</span></div>
+          <input id="mCap" type="range" min="500" max="1000" value="700" class="w-full">
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]"><span class="text-muted">x-Height</span><span id="mXVal" class="font-mono text-ink">500</span></div>
+          <input id="mX" type="range" min="300" max="750" value="500" class="w-full">
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]"><span class="text-muted">Descender</span><span id="mDescVal" class="font-mono text-ink">-200</span></div>
+          <input id="mDesc" type="range" min="-400" max="-50" value="-200" class="w-full">
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="batchItalicBtn" class="px-3.5 py-2 text-xs bg-surface hover:bg-elevated border border-hairline rounded-md transition">Italicize All (+10°)</button>
+        <button id="batchWideBtn" class="px-3.5 py-2 text-xs bg-surface hover:bg-elevated border border-hairline rounded-md transition">Widen All (+6%)</button>
+        <button id="batchSpaceBtn" class="px-3.5 py-2 text-xs bg-surface hover:bg-elevated border border-hairline rounded-md transition">Normalize Sidebearings</button>
+        <button id="resetStarterBtn" class="px-3.5 py-2 text-xs bg-surface hover:bg-rose-500/20 border border-hairline text-rose-400 rounded-md transition">Reset Starter Font</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="addModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+  <div class="bg-panel border border-hairline rounded-xl w-full max-w-xs p-4 space-y-3 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <span class="text-sm font-semibold text-ink">Add Glyph</span>
+      <button id="closeModalBtn" class="text-muted hover:text-ink text-sm">×</button>
+    </div>
+    <input id="newCharInput" type="text" maxlength="2" placeholder="Character (e.g. é, Ω, $)" class="w-full px-3 py-2 text-sm bg-backdrop border border-hairline rounded-md text-ink outline-none focus:border-indigoAccent">
+    <input id="newHexInput" type="text" placeholder="Or Unicode Hex (e.g. 00E9)" class="w-full px-3 py-2 text-xs font-mono bg-backdrop border border-hairline rounded-md text-ink outline-none focus:border-indigoAccent">
+    <div class="flex justify-end gap-2 pt-1">
+      <button id="cancelModalBtn" class="px-3 py-1.5 text-xs text-muted hover:text-ink">Cancel</button>
+      <button id="confirmAddBtn" class="px-3.5 py-1.5 text-xs font-semibold bg-indigoAccent hover:bg-indigoHover text-white rounded-md">Add</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="fixed bottom-9 right-4 z-50 bg-elevated border border-hairline text-ink text-[11px] font-medium px-3.5 py-2 rounded-lg shadow-xl opacity-0 pointer-events-none transition-all duration-200"></div>
+<script>
+const STORAGE_KEY = 'alphadesign_v2_state';
+const K = 0.5522847498;
+
+const state = {
+  meta: {
+    familyName: 'AlphaSans',
+    styleName: 'Regular',
+    version: '1.0',
+    copyright: '© 2026 Alphadesign',
+    unitsPerEm: 1000,
+    ascender: 800,
+    capHeight: 700,
+    xHeight: 500,
+    descender: -200
+  },
+  glyphs: {},
+  kerning: {
+    AV: -50, AW: -35, AT: -45, To: -40,
+    LT: -50, We: -25, VA: -50, Yo: -35
+  },
+  activeChar: 'A',
+  ghostChar: '',
+  mode: 'draw',
+  tool: 'select',
+  snap: true,
+  fill: true,
+  cat: 'all',
+  search: '',
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+  selected: [],
+  clipboard: null,
+  dirty: true
+};
+
+let history = [];
+let historyIdx = -1;
+const MAX_HISTORY = 50;
+
+function mkNode(x, y, inX = x, inY = y, outX = x, outY = y, type = 'corner') {
+  return {
+    x: Math.round(x),
+    y: Math.round(y),
+    inX: Math.round(inX),
+    inY: Math.round(inY),
+    outX: Math.round(outX),
+    outY: Math.round(outY),
+    type
+  };
+}
+
+function contourArea(c) {
+  let a = 0;
+  const pts = c.points;
+  for (let i = 0; i < pts.length; i++) {
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % pts.length];
+    a += p1.x * p2.y - p2.x * p1.y;
+  }
+  return a / 2;
+}
+
+function reverseContour(c) {
+  c.points.reverse();
+  for (const p of c.points) {
+    const tx = p.inX, ty = p.inY;
+    p.inX = p.outX; p.inY = p.outY;
+    p.outX = tx; p.outY = ty;
+  }
+  return c;
+}
+
+function rectC(x, y, w, h, ccw = false) {
+  const c = {
+    closed: true,
+    points: [
+      mkNode(x, y),
+      mkNode(x, y + h),
+      mkNode(x + w, y + h),
+      mkNode(x + w, y)
+    ]
+  };
+  return ccw ? reverseContour(c) : c;
+}
+
+function ellipseC(cx, cy, rx, ry, ccw = false) {
+  const kx = rx * K, ky = ry * K;
+  const c = {
+    closed: true,
+    points: [
+      mkNode(cx, cy + ry, cx - kx, cy + ry, cx + kx, cy + ry, 'symmetric'),
+      mkNode(cx + rx, cy, cx + rx, cy + ky, cx + rx, cy - ky, 'symmetric'),
+      mkNode(cx, cy - ry, cx + kx, cy - ry, cx - kx, cy - ry, 'symmetric'),
+      mkNode(cx - rx, cy, cx - rx, cy - ky, cx - rx, cy + ky, 'symmetric')
+    ]
+  };
+  return ccw ? reverseContour(c) : c;
+}
+
+function polyC(coords, ccw = false) {
+  const c = { closed: true, points: coords.map(([x, y]) => mkNode(x, y)) };
+  return ccw ? reverseContour(c) : c;
+}
+
+function buildStarterFont() {
+  const g = {};
+  const add = (ch, w, cs) => {
+    g[ch] = { char: ch, unicode: ch.charCodeAt(0), name: ch === ' ' ? 'space' : ch, advanceWidth: w, contours: cs };
+  };
+  add('A', 640, [
+    polyC([[55,0],[272,700],[368,700],[585,0],[482,0],[424,195],[216,195],[158,0]]),
+    polyC([[245,278],[320,545],[395,278]], true)
+  ]);
+  add('B', 600, [
+    rectC(80, 0, 95, 700),
+    ellipseC(315, 520, 205, 180),
+    ellipseC(335, 190, 215, 190),
+    ellipseC(300, 520, 110, 95, true),
+    ellipseC(315, 190, 120, 102, true)
+  ]);
+  add('C', 600, [
+    { closed: true, points: [
+      mkNode(555, 515, 515, 625, 455, 700, 'corner'),
+      mkNode(340, 700, 200, 700, 480, 700, 'symmetric'),
+      mkNode(70, 350, 70, 155, 70, 545, 'symmetric'),
+      mkNode(340, 0, 480, 0, 200, 0, 'symmetric'),
+      mkNode(555, 185, 455, 0, 515, 75, 'corner'),
+      mkNode(468, 222),
+      mkNode(340, 88, 240, 88, 430, 88, 'symmetric'),
+      mkNode(168, 350, 168, 495, 168, 205, 'symmetric'),
+      mkNode(340, 612, 430, 612, 240, 612, 'symmetric'),
+      mkNode(468, 478)
+    ]}
+  ]);
+  add('D', 630, [
+    { closed: true, points: [
+      mkNode(80, 0),
+      mkNode(80, 700),
+      mkNode(310, 700, 310, 700, 470, 700, 'corner'),
+      mkNode(565, 350, 565, 545, 565, 155, 'symmetric'),
+      mkNode(310, 0, 470, 0, 310, 0, 'corner')
+    ]},
+    { closed: true, points: [
+      mkNode(175, 88),
+      mkNode(305, 88, 305, 88, 410, 88, 'corner'),
+      mkNode(468, 350, 468, 205, 468, 495, 'symmetric'),
+      mkNode(305, 612, 410, 612, 305, 612, 'corner'),
+      mkNode(175, 612)
+    ]}
+  ]);
+  add('E', 520, [
+    rectC(80, 0, 95, 700),
+    rectC(80, 610, 370, 90),
+    rectC(80, 315, 315, 88),
+    rectC(80, 0, 380, 90)
+  ]);
+  add('F', 490, [
+    rectC(80, 0, 95, 700),
+    rectC(80, 610, 350, 90),
+    rectC(80, 315, 290, 88)
+  ]);
+  add('G', 640, [
+    ellipseC(335, 350, 260, 350),
+    ellipseC(345, 350, 165, 260, true),
+    rectC(350, 265, 245, 88),
+    rectC(480, 353, 120, 170, true)
+  ]);
+  add('H', 640, [
+    rectC(80, 0, 95, 700),
+    rectC(465, 0, 95, 700),
+    rectC(80, 315, 480, 88)
+  ]);
+  add('I', 260, [rectC(82, 0, 95, 700)]);
+  add('J', 440, [
+    rectC(270, 190, 95, 510),
+    ellipseC(210, 190, 155, 190),
+    ellipseC(210, 200, 70, 105, true),
+    rectC(50, 210, 150, 200, true)
+  ]);
+  add('K', 580, [
+    rectC(80, 0, 95, 700),
+    polyC([[175,335],[435,700],[550,700],[255,305]]),
+    polyC([[230,365],[555,0],[435,0],[175,295]])
+  ]);
+  add('L', 490, [
+    rectC(80, 0, 95, 700),
+    rectC(80, 0, 355, 90)
+  ]);
+  add('M', 760, [
+    rectC(80, 0, 90, 700),
+    rectC(590, 0, 90, 700),
+    polyC([[80,700],[182,700],[380,170],[332,170]]),
+    polyC([[578,700],[680,700],[428,170],[380,170]])
+  ]);
+  add('N', 640, [
+    rectC(80, 0, 92, 700),
+    rectC(468, 0, 92, 700),
+    polyC([[80,700],[188,700],[560,0],[452,0]])
+  ]);
+  add('O', 680, [
+    ellipseC(340, 350, 265, 350),
+    ellipseC(340, 350, 168, 260, true)
+  ]);
+  add('P', 560, [
+    rectC(80, 0, 95, 700),
+    ellipseC(305, 505, 200, 195),
+    ellipseC(295, 505, 105, 105, true)
+  ]);
+  add('Q', 680, [
+    ellipseC(340, 350, 265, 350),
+    ellipseC(340, 350, 168, 260, true),
+    polyC([[375,135],[480,135],[605,-40],[500,-40]])
+  ]);
+  add('R', 590, [
+    rectC(80, 0, 95, 700),
+    ellipseC(305, 505, 200, 195),
+    ellipseC(295, 505, 105, 105, true),
+    polyC([[285,335],[395,335],[545,0],[435,0]])
+  ]);
+  add('S', 550, [
+    ellipseC(275, 520, 195, 180),
+    ellipseC(275, 520, 102, 95, true),
+    ellipseC(275, 185, 205, 185),
+    ellipseC(275, 185, 110, 98, true)
+  ]);
+  add('T', 560, [
+    rectC(232, 0, 95, 700),
+    rectC(40, 610, 480, 90)
+  ]);
+  add('U', 640, [
+    rectC(80, 225, 95, 475),
+    rectC(465, 225, 95, 475),
+    ellipseC(320, 225, 240, 225),
+    ellipseC(320, 230, 145, 138, true),
+    rectC(80, 225, 480, 225, true)
+  ]);
+  add('V', 600, [
+    polyC([[50,700],[156,700],[348,0],[252,0]]),
+    polyC([[444,700],[550,700],[348,0],[252,0]])
+  ]);
+  add('W', 820, [
+    polyC([[40,700],[135,700],[245,0],[160,0]]),
+    polyC([[235,0],[315,0],[435,555],[380,555]]),
+    polyC([[385,555],[440,555],[565,0],[485,0]]),
+    polyC([[685,700],[780,700],[660,0],[575,0]])
+  ]);
+  add('X', 580, [
+    polyC([[55,700],[165,700],[525,0],[415,0]]),
+    polyC([[415,700],[525,700],[165,0],[55,0]])
+  ]);
+  add('Y', 560, [
+    rectC(232, 0, 95, 315),
+    polyC([[45,700],[155,700],[310,295],[242,295]]),
+    polyC([[405,700],[515,700],[318,295],[250,295]])
+  ]);
+  add('Z', 540, [
+    rectC(60, 610, 420, 90),
+    rectC(60, 0, 420, 90),
+    polyC([[368,625],[480,625],[172,75],[60,75]])
+  ]);
+  add('a', 520, [
+    ellipseC(250, 240, 190, 240),
+    ellipseC(250, 240, 108, 160, true),
+    rectC(358, 0, 86, 490)
+  ]);
+  add('b', 540, [
+    rectC(75, 0, 88, 700),
+    ellipseC(285, 250, 190, 250),
+    ellipseC(280, 250, 108, 168, true)
+  ]);
+  add('c', 470, [
+    ellipseC(250, 250, 190, 250),
+    ellipseC(265, 250, 108, 168, true),
+    rectC(320, 135, 160, 230, true)
+  ]);
+  add('d', 540, [
+    rectC(377, 0, 88, 700),
+    ellipseC(255, 250, 190, 250),
+    ellipseC(260, 250, 108, 168, true)
+  ]);
+  add('e', 520, [
+    ellipseC(260, 250, 200, 250),
+    ellipseC(260, 250, 118, 168, true),
+    rectC(80, 230, 360, 76)
+  ]);
+  add('f', 330, [
+    rectC(118, 0, 86, 700),
+    rectC(40, 415, 245, 78),
+    rectC(118, 622, 180, 78)
+  ]);
+  add('g', 540, [
+    rectC(377, -200, 88, 690),
+    ellipseC(255, 250, 190, 250),
+    ellipseC(260, 250, 108, 168, true)
+  ]);
+  add('h', 540, [
+    rectC(75, 0, 88, 700),
+    rectC(377, 0, 88, 325),
+    ellipseC(270, 320, 195, 180),
+    ellipseC(270, 315, 107, 98, true)
+  ]);
+  add('i', 240, [
+    rectC(77, 0, 86, 490),
+    ellipseC(120, 625, 55, 55)
+  ]);
+  add('j', 250, [
+    rectC(85, -200, 86, 690),
+    ellipseC(128, 625, 55, 55)
+  ]);
+  add('k', 490, [
+    rectC(75, 0, 88, 700),
+    polyC([[163,215],[358,490],[458,490],[225,195]]),
+    polyC([[202,248],[462,0],[355,0],[163,178]])
+  ]);
+  add('l', 240, [rectC(77, 0, 86, 700)]);
+  add('m', 780, [
+    rectC(75, 0, 86, 490),
+    rectC(347, 0, 86, 490),
+    rectC(619, 0, 86, 490),
+    rectC(75, 404, 630, 86)
+  ]);
+  add('n', 540, [
+    rectC(75, 0, 88, 490),
+    rectC(377, 0, 88, 325),
+    ellipseC(270, 320, 195, 180),
+    ellipseC(270, 315, 107, 98, true)
+  ]);
+  add('o', 550, [
+    ellipseC(275, 250, 212, 250),
+    ellipseC(275, 250, 122, 168, true)
+  ]);
+  add('p', 540, [
+    rectC(75, -200, 88, 690),
+    ellipseC(285, 250, 190, 250),
+    ellipseC(280, 250, 108, 168, true)
+  ]);
+  add('q', 540, [
+    rectC(377, -200, 88, 690),
+    ellipseC(255, 250, 190, 250),
+    ellipseC(260, 250, 108, 168, true)
+  ]);
+  add('r', 360, [
+    rectC(75, 0, 88, 490),
+    rectC(75, 404, 240, 86)
+  ]);
+  add('s', 470, [
+    ellipseC(235, 365, 162, 130),
+    ellipseC(235, 365, 84, 64, true),
+    ellipseC(235, 135, 172, 135),
+    ellipseC(235, 135, 88, 66, true)
+  ]);
+  add('t', 350, [
+    rectC(132, 0, 86, 635),
+    rectC(42, 412, 266, 78)
+  ]);
+  add('u', 540, [
+    rectC(75, 165, 88, 325),
+    rectC(377, 165, 88, 325),
+    ellipseC(270, 165, 195, 165),
+    ellipseC(270, 170, 107, 88, true)
+  ]);
+  add('v', 490, [
+    polyC([[42,490],[138,490],[288,0],[202,0]]),
+    polyC([[352,490],[448,490],[288,0],[202,0]])
+  ]);
+  add('w', 690, [
+    polyC([[35,490],[122,490],[215,0],[138,0]]),
+    polyC([[202,0],[275,0],[372,385],[318,385]]),
+    polyC([[322,385],[378,385],[475,0],[402,0]]),
+    polyC([[568,490],[655,490],[552,0],[475,0]])
+  ]);
+  add('x', 470, [
+    polyC([[48,490],[148,490],[422,0],[322,0]]),
+    polyC([[322,490],[422,490],[148,0],[48,0]])
+  ]);
+  add('y', 500, [
+    polyC([[42,490],[138,490],[282,0],[198,0]]),
+    polyC([[362,490],[458,490],[220,-200],[130,-200]])
+  ]);
+  add('z', 440, [
+    rectC(45, 412, 350, 78),
+    rectC(45, 0, 350, 78),
+    polyC([[290,425],[395,425],[150,65],[45,65]])
+  ]);
+  add('0', 570, [
+    ellipseC(285, 350, 215, 350),
+    ellipseC(285, 350, 122, 260, true)
+  ]);
+  add('1', 340, [
+    rectC(145, 0, 92, 700),
+    rectC(55, 565, 130, 82)
+  ]);
+  add('2', 520, [
+    rectC(60, 0, 400, 90),
+    ellipseC(260, 520, 195, 180),
+    ellipseC(260, 520, 108, 95, true),
+    polyC([[355,425],[455,425],[160,75],[60,75]])
+  ]);
+  add('3', 520, [
+    ellipseC(260, 525, 190, 175),
+    ellipseC(260, 525, 102, 92, true),
+    ellipseC(260, 185, 200, 185),
+    ellipseC(260, 185, 108, 96, true)
+  ]);
+  add('4', 560, [
+    rectC(342, 0, 92, 700),
+    rectC(48, 222, 464, 86),
+    polyC([[48,295],[148,295],[434,700],[342,700]])
+  ]);
+  add('5', 520, [
+    rectC(80, 610, 360, 90),
+    rectC(80, 330, 92, 370),
+    ellipseC(265, 215, 200, 215),
+    ellipseC(265, 215, 108, 125, true)
+  ]);
+  add('6', 540, [
+    ellipseC(270, 225, 205, 225),
+    ellipseC(270, 225, 112, 134, true),
+    rectC(75, 225, 92, 475)
+  ]);
+  add('7', 500, [
+    rectC(50, 610, 400, 90),
+    polyC([[345,625],[450,625],[212,0],[105,0]])
+  ]);
+  add('8', 540, [
+    ellipseC(270, 525, 182, 175),
+    ellipseC(270, 525, 94, 88, true),
+    ellipseC(270, 185, 200, 185),
+    ellipseC(270, 185, 108, 96, true)
+  ]);
+  add('9', 540, [
+    ellipseC(270, 475, 205, 225),
+    ellipseC(270, 475, 112, 134, true),
+    rectC(373, 0, 92, 475)
+  ]);
+  add('.', 230, [ellipseC(115, 58, 56, 56)]);
+  add(',', 230, [ellipseC(115, 58, 54, 54), polyC([[115,58],[168,58],[110,-95],[62,-95]])]);
+  add('!', 250, [rectC(79, 195, 92, 505), ellipseC(125, 58, 56, 56)]);
+  add('?', 480, [
+    ellipseC(240, 525, 180, 175),
+    ellipseC(240, 525, 92, 90, true),
+    rectC(194, 195, 92, 165),
+    ellipseC(240, 58, 56, 56)
+  ]);
+  add('-', 360, [rectC(55, 290, 250, 80)]);
+  add(':', 230, [ellipseC(115, 420, 54, 54), ellipseC(115, 58, 54, 54)]);
+  add(';', 230, [ellipseC(115, 420, 54, 54), ellipseC(115, 58, 54, 54), polyC([[115,58],[168,58],[110,-95],[62,-95]])]);
+  add(' ', 280, []);
+  return g;
+}
+
+function snapshot() {
+  return JSON.stringify({ meta: state.meta, glyphs: state.glyphs, kerning: state.kerning });
+}
+
+function pushHistory() {
+  const s = snapshot();
+  if (historyIdx < history.length - 1) history = history.slice(0, historyIdx + 1);
+  history.push(s);
+  if (history.length > MAX_HISTORY) history.shift();
+  else historyIdx++;
+  updateUndoBtns();
+  try { localStorage.setItem(STORAGE_KEY, s); } catch (e) {}
+}
+
+function undo() {
+  if (historyIdx <= 0) return;
+  historyIdx--;
+  const d = JSON.parse(history[historyIdx]);
+  state.meta = d.meta; state.glyphs = d.glyphs; state.kerning = d.kerning;
+  state.selected = [];
+  refreshAll();
+  toast('Undo');
+}
+
+function redo() {
+  if (historyIdx >= history.length - 1) return;
+  historyIdx++;
+  const d = JSON.parse(history[historyIdx]);
+  state.meta = d.meta; state.glyphs = d.glyphs; state.kerning = d.kerning;
+  state.selected = [];
+  refreshAll();
+  toast('Redo');
+}
+
+function updateUndoBtns() {
+  document.getElementById('undoBtn').disabled = historyIdx <= 0;
+  document.getElementById('redoBtn').disabled = historyIdx >= history.length - 1;
+}
+
+function loadStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (d && d.glyphs && Object.keys(d.glyphs).length) {
+      state.meta = d.meta || state.meta;
+      state.glyphs = d.glyphs;
+      state.kerning = d.kerning || state.kerning;
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+const canvas = document.getElementById('editorCanvas');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('canvasWrap');
+let cW = 800, cH = 600;
+
+function resizeEditor() {
+  const r = wrap.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  cW = r.width; cH = r.height;
+  canvas.width = Math.max(1, Math.floor(cW * dpr));
+  canvas.height = Math.max(1, Math.floor(cH * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  state.dirty = true;
+}
+
+function getScale() {
+  return (Math.min(cW, cH) * 0.58 / state.meta.unitsPerEm) * state.zoom;
+}
+
+function f2s(fx, fy) {
+  const s = getScale();
+  const g = state.glyphs[state.activeChar];
+  const adv = g ? g.advanceWidth : 600;
+  const ox = cW / 2 - (adv * s) / 2 + state.panX;
+  const oy = cH / 2 + (state.meta.capHeight * 0.42) * s + state.panY;
+  return { x: ox + fx * s, y: oy - fy * s };
+}
+
+function s2f(sx, sy, doSnap = true) {
+  const s = getScale();
+  const g = state.glyphs[state.activeChar];
+  const adv = g ? g.advanceWidth : 600;
+  const ox = cW / 2 - (adv * s) / 2 + state.panX;
+  const oy = cH / 2 + (state.meta.capHeight * 0.42) * s + state.panY;
+  let fx = (sx - ox) / s;
+  let fy = (oy - sy) / s;
+  if (doSnap && state.snap) {
+    fx = Math.round(fx / 10) * 10;
+    fy = Math.round(fy / 10) * 10;
+  }
+  return { x: fx, y: fy };
+}
+
+function traceGlyph(c, glyph, fn) {
+  c.beginPath();
+  for (const ct of glyph.contours) {
+    const pts = ct.points;
+    if (!pts.length) continue;
+    const p0 = fn(pts[0].x, pts[0].y);
+    c.moveTo(p0.x, p0.y);
+    for (let i = 1; i < pts.length; i++) {
+      const pr = pts[i - 1], cr = pts[i];
+      const h1 = fn(pr.outX, pr.outY), h2 = fn(cr.inX, cr.inY), p = fn(cr.x, cr.y);
+      c.bezierCurveTo(h1.x, h1.y, h2.x, h2.y, p.x, p.y);
+    }
+    if (ct.closed && pts.length > 1) {
+      const pr = pts[pts.length - 1], cr = pts[0];
+      const h1 = fn(pr.outX, pr.outY), h2 = fn(cr.inX, cr.inY), p = fn(cr.x, cr.y);
+      c.bezierCurveTo(h1.x, h1.y, h2.x, h2.y, p.x, p.y);
+      c.closePath();
+    }
+  }
+}
+
+let activePen = null;
+let hoverPos = null;
+let shapeDrag = null;
+let marquee = null;
+
+function isSel(ci, pi) {
+  return state.selected.some(s => s.ci === ci && s.pi === pi);
+}
+
+function renderEditor() {
+  ctx.clearRect(0, 0, cW, cH);
+  const g = state.glyphs[state.activeChar];
+  if (!g) return;
+
+  const guides = [
+    { y: state.meta.ascender, label: `Asc ${state.meta.ascender}`, col: '#272730' },
+    { y: state.meta.capHeight, label: `Cap ${state.meta.capHeight}`, col: '#312e81' },
+    { y: state.meta.xHeight, label: `x-H ${state.meta.xHeight}`, col: '#272730' },
+    { y: 0, label: 'Base 0', col: '#52525b' },
+    { y: state.meta.descender, label: `Desc ${state.meta.descender}`, col: '#4c1d24' }
+  ];
+  ctx.font = '500 10px JetBrains Mono, monospace';
+  for (const gd of guides) {
+    const sy = f2s(0, gd.y).y;
+    ctx.strokeStyle = gd.col;
+    ctx.lineWidth = gd.y === 0 ? 1.5 : 1;
+    ctx.beginPath();
+    ctx.moveTo(0, sy); ctx.lineTo(cW, sy); ctx.stroke();
+    ctx.fillStyle = gd.y === 0 ? '#a1a1aa' : '#52525b';
+    ctx.fillText(gd.label, 12, sy - 5);
+  }
+
+  const lsbX = f2s(0, 0).x;
+  const rsb = f2s(g.advanceWidth, 0);
+  ctx.save();
+  ctx.strokeStyle = '#3f3f46';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(lsbX, 0); ctx.lineTo(lsbX, cH);
+  ctx.moveTo(rsb.x, 0); ctx.lineTo(rsb.x, cH);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = '#6366f1';
+  ctx.strokeStyle = '#0d0d10';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(rsb.x, rsb.y - 7);
+  ctx.lineTo(rsb.x + 7, rsb.y);
+  ctx.lineTo(rsb.x, rsb.y + 7);
+  ctx.lineTo(rsb.x - 7, rsb.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#a5b4fc';
+  ctx.fillText(`W:${g.advanceWidth}`, rsb.x + 11, rsb.y + 3);
+
+  if (state.ghostChar && state.glyphs[state.ghostChar]) {
+    traceGlyph(ctx, state.glyphs[state.ghostChar], f2s);
+    ctx.fillStyle = 'rgba(99,102,241,0.08)';
+    ctx.fill('evenodd');
+    ctx.strokeStyle = 'rgba(99,102,241,0.28)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  traceGlyph(ctx, g, f2s);
+  if (state.fill) {
+    ctx.fillStyle = 'rgba(236,236,241,0.16)';
+    ctx.fill('evenodd');
+  }
+  ctx.strokeStyle = '#ececf1';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  if (shapeDrag) {
+    const c = buildShape(shapeDrag.type, shapeDrag.x1, shapeDrag.y1, shapeDrag.x2, shapeDrag.y2);
+    if (c) {
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      traceGlyph(ctx, { contours: [c] }, f2s);
+      ctx.fillStyle = 'rgba(99,102,241,0.14)';
+      ctx.fill();
+      ctx.strokeStyle = '#6366f1';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  if (activePen && activePen.points.length && hoverPos) {
+    const last = activePen.points[activePen.points.length - 1];
+    const p1 = f2s(last.x, last.y);
+    const h1 = f2s(last.outX, last.outY);
+    const p2 = f2s(hoverPos.x, hoverPos.y);
+    ctx.save();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.bezierCurveTo(h1.x, h1.y, p2.x, p2.y, p2.x, p2.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  g.contours.forEach((ct, ci) => {
+    ct.points.forEach((p, pi) => {
+      const sp = f2s(p.x, p.y);
+      const sel = isSel(ci, pi);
+      const hasIn = p.inX !== p.x || p.inY !== p.y;
+      const hasOut = p.outX !== p.x || p.outY !== p.y;
+      if (hasIn) {
+        const si = f2s(p.inX, p.inY);
+        ctx.strokeStyle = 'rgba(56,189,248,0.65)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(sp.x, sp.y); ctx.lineTo(si.x, si.y); ctx.stroke();
+        ctx.fillStyle = '#0d0d10';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(si.x, si.y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      if (hasOut) {
+        const so = f2s(p.outX, p.outY);
+        ctx.strokeStyle = 'rgba(56,189,248,0.65)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(sp.x, sp.y); ctx.lineTo(so.x, so.y); ctx.stroke();
+        ctx.fillStyle = '#0d0d10';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(so.x, so.y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      const isCorner = p.type === 'corner';
+      const strokeCol = isCorner ? '#f59e0b' : (p.type === 'symmetric' ? '#38bdf8' : '#10b981');
+      ctx.fillStyle = sel ? strokeCol : '#0d0d10';
+      ctx.strokeStyle = sel ? '#ffffff' : strokeCol;
+      ctx.lineWidth = sel ? 2 : 1.6;
+      if (isCorner) {
+        const sz = sel ? 9 : 7;
+        ctx.beginPath();
+        ctx.rect(sp.x - sz / 2, sp.y - sz / 2, sz, sz);
+        ctx.fill(); ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sel ? 5 : 4, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+    });
+  });
+
+  if (marquee) {
+    const x = Math.min(marquee.x1, marquee.x2);
+    const y = Math.min(marquee.y1, marquee.y2);
+    const w = Math.abs(marquee.x2 - marquee.x1);
+    const h = Math.abs(marquee.y2 - marquee.y1);
+    ctx.fillStyle = 'rgba(99,102,241,0.12)';
+    ctx.strokeStyle = '#6366f1';
+    ctx.lineWidth = 1;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeRect(x, y, w, h);
+  }
+}
+
+function loop() {
+  if (state.dirty && state.mode === 'draw') {
+    renderEditor();
+    state.dirty = false;
+  }
+  requestAnimationFrame(loop);
+}
+
+function buildShape(type, x1, y1, x2, y2) {
+  const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+  const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+  const w = maxX - minX, h = maxY - minY;
+  if (w < 4 && h < 4) return null;
+  if (type === 'rect') return rectC(minX, minY, w, h);
+  if (type === 'ellipse') return ellipseC(minX + w / 2, minY + h / 2, w / 2, h / 2);
+  return null;
+}
+
+function hitTest(sx, sy) {
+  const g = state.glyphs[state.activeChar];
+  if (!g) return null;
+  const rsb = f2s(g.advanceWidth, 0);
+  if (Math.hypot(sx - rsb.x, sy - rsb.y) < 11) return { kind: 'width' };
+  for (let ci = g.contours.length - 1; ci >= 0; ci--) {
+    const pts = g.contours[ci].points;
+    for (let pi = pts.length - 1; pi >= 0; pi--) {
+      const p = pts[pi];
+      if (p.inX !== p.x || p.inY !== p.y) {
+        const si = f2s(p.inX, p.inY);
+        if (Math.hypot(sx - si.x, sy - si.y) < 8) return { kind: 'in', ci, pi };
+      }
+      if (p.outX !== p.x || p.outY !== p.y) {
+        const so = f2s(p.outX, p.outY);
+        if (Math.hypot(sx - so.x, sy - so.y) < 8) return { kind: 'out', ci, pi };
+      }
+    }
+  }
+  for (let ci = g.contours.length - 1; ci >= 0; ci--) {
+    const pts = g.contours[ci].points;
+    for (let pi = pts.length - 1; pi >= 0; pi--) {
+      const sp = f2s(pts[pi].x, pts[pi].y);
+      if (Math.hypot(sx - sp.x, sy - sp.y) < 9) return { kind: 'node', ci, pi };
+    }
+  }
+  return null;
+}
+
+let drag = null;
+let spaceDown = false;
+
+function getPos(e) {
+  const r = canvas.getBoundingClientRect();
+  return { sx: e.clientX - r.left, sy: e.clientY - r.top };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  const { sx, sy } = getPos(e);
+  const fp = s2f(sx, sy);
+  const g = state.glyphs[state.activeChar];
+  if (!g) return;
+  canvas.setPointerCapture(e.pointerId);
+  if (state.tool === 'pan' || spaceDown || e.button === 1) {
+    drag = { kind: 'pan', sx, sy, px: state.panX, py: state.panY };
+    return;
+  }
+  if (state.tool === 'select') {
+    const hit = hitTest(sx, sy);
+    if (hit) {
+      if (hit.kind === 'node') {
+        if (e.shiftKey) {
+          if (isSel(hit.ci, hit.pi)) state.selected = state.selected.filter(s => !(s.ci === hit.ci && s.pi === hit.pi));
+          else state.selected.push({ ci: hit.ci, pi: hit.pi });
+        } else if (!isSel(hit.ci, hit.pi)) {
+          state.selected = [{ ci: hit.ci, pi: hit.pi }];
+        }
+        const orig = state.selected.map(s => {
+          const p = g.contours[s.ci].points[s.pi];
+          return { ...s, x: p.x, y: p.y, inX: p.inX, inY: p.inY, outX: p.outX, outY: p.outY };
+        });
+        drag = { kind: 'nodes', start: fp, orig };
+      } else if (hit.kind === 'in' || hit.kind === 'out') {
+        state.selected = [{ ci: hit.ci, pi: hit.pi }];
+        drag = { kind: hit.kind, ci: hit.ci, pi: hit.pi };
+      } else if (hit.kind === 'width') {
+        drag = { kind: 'width' };
+      }
+      updateInspector();
+      state.dirty = true;
+    } else {
+      if (!e.shiftKey) state.selected = [];
+      marquee = { x1: sx, y1: sy, x2: sx, y2: sy };
+      drag = { kind: 'marquee' };
+      updateInspector();
+      state.dirty = true;
+    }
+  } else if (state.tool === 'pen') {
+    if (activePen && activePen.points.length >= 2) {
+      const f0 = f2s(activePen.points[0].x, activePen.points[0].y);
+      if (Math.hypot(sx - f0.x, sy - f0.y) < 11) {
+        activePen.closed = true;
+        activePen = null;
+        pushHistory();
+        refreshAfterEdit();
+        return;
+      }
+    }
+    if (!activePen) {
+      activePen = { closed: false, points: [] };
+      g.contours.push(activePen);
+    }
+    const np = mkNode(fp.x, fp.y);
+    activePen.points.push(np);
+    state.selected = [{ ci: g.contours.length - 1, pi: activePen.points.length - 1 }];
+    drag = { kind: 'pen', node: np };
+    state.dirty = true;
+  } else if (state.tool === 'rect' || state.tool === 'ellipse') {
+    shapeDrag = { type: state.tool, x1: fp.x, y1: fp.y, x2: fp.x, y2: fp.y };
+    drag = { kind: 'shape' };
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  const { sx, sy } = getPos(e);
+  const fp = s2f(sx, sy);
+  hoverPos = fp;
+  document.getElementById('statusCoords').textContent = `X: ${Math.round(fp.x)}  Y: ${Math.round(fp.y)}`;
+  if (!drag) {
+    if (activePen) state.dirty = true;
+    return;
+  }
+  const g = state.glyphs[state.activeChar];
+  if (drag.kind === 'pan') {
+    state.panX = drag.px + (sx - drag.sx);
+    state.panY = drag.py + (sy - drag.sy);
+  } else if (drag.kind === 'width') {
+    g.advanceWidth = Math.max(80, Math.round(fp.x / 10) * 10);
+    updateInspector();
+  } else if (drag.kind === 'nodes') {
+    const dx = fp.x - drag.start.x;
+    const dy = fp.y - drag.start.y;
+    for (const o of drag.orig) {
+      const p = g.contours[o.ci].points[o.pi];
+      p.x = o.x + dx; p.y = o.y + dy;
+      p.inX = o.inX + dx; p.inY = o.inY + dy;
+      p.outX = o.outX + dx; p.outY = o.outY + dy;
+    }
+    updateInspector();
+  } else if (drag.kind === 'in') {
+    const p = g.contours[drag.ci].points[drag.pi];
+    p.inX = fp.x; p.inY = fp.y;
+    if (p.type === 'symmetric') {
+      p.outX = 2 * p.x - fp.x; p.outY = 2 * p.y - fp.y;
+    } else if (p.type === 'smooth') {
+      const d = Math.hypot(p.outX - p.x, p.outY - p.y);
+      const id = Math.hypot(fp.x - p.x, fp.y - p.y) || 1;
+      p.outX = Math.round(p.x - ((fp.x - p.x) / id) * d);
+      p.outY = Math.round(p.y - ((fp.y - p.y) / id) * d);
+    }
+    updateInspector();
+  } else if (drag.kind === 'out') {
+    const p = g.contours[drag.ci].points[drag.pi];
+    p.outX = fp.x; p.outY = fp.y;
+    if (p.type === 'symmetric') {
+      p.inX = 2 * p.x - fp.x; p.inY = 2 * p.y - fp.y;
+    } else if (p.type === 'smooth') {
+      const d = Math.hypot(p.inX - p.x, p.inY - p.y);
+      const od = Math.hypot(fp.x - p.x, fp.y - p.y) || 1;
+      p.inX = Math.round(p.x - ((fp.x - p.x) / od) * d);
+      p.inY = Math.round(p.y - ((fp.y - p.y) / od) * d);
+    }
+    updateInspector();
+  } else if (drag.kind === 'pen') {
+    const p = drag.node;
+    p.outX = fp.x; p.outY = fp.y;
+    p.inX = 2 * p.x - fp.x; p.inY = 2 * p.y - fp.y;
+    p.type = 'symmetric';
+  } else if (drag.kind === 'shape' && shapeDrag) {
+    shapeDrag.x2 = fp.x; shapeDrag.y2 = fp.y;
+  } else if (drag.kind === 'marquee' && marquee) {
+    marquee.x2 = sx; marquee.y2 = sy;
+  }
+  state.dirty = true;
+});
+
+canvas.addEventListener('pointerup', () => {
+  if (!drag) return;
+  const g = state.glyphs[state.activeChar];
+  if (drag.kind === 'shape' && shapeDrag && g) {
+    const c = buildShape(shapeDrag.type, shapeDrag.x1, shapeDrag.y1, shapeDrag.x2, shapeDrag.y2);
+    if (c) {
+      g.contours.push(c);
+      pushHistory();
+      refreshAfterEdit();
+    }
+    shapeDrag = null;
+  } else if (drag.kind === 'marquee' && marquee && g) {
+    const minX = Math.min(marquee.x1, marquee.x2), maxX = Math.max(marquee.x1, marquee.x2);
+    const minY = Math.min(marquee.y1, marquee.y2), maxY = Math.max(marquee.y1, marquee.y2);
+    if (maxX - minX > 4 || maxY - minY > 4) {
+      g.contours.forEach((ct, ci) => {
+        ct.points.forEach((p, pi) => {
+          const sp = f2s(p.x, p.y);
+          if (sp.x >= minX && sp.x <= maxX && sp.y >= minY && sp.y <= maxY && !isSel(ci, pi)) {
+            state.selected.push({ ci, pi });
+          }
+        });
+      });
+    }
+    marquee = null;
+    updateInspector();
+  } else if (['nodes', 'in', 'out', 'width'].includes(drag.kind)) {
+    pushHistory();
+    refreshAfterEdit();
+  }
+  drag = null;
+  state.dirty = true;
+});
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.1 : 0.91;
+  state.zoom = Math.max(0.25, Math.min(5, +(state.zoom * factor).toFixed(3)));
+  document.getElementById('zoomReadout').textContent = Math.round(state.zoom * 100) + '%';
+  state.dirty = true;
+}, { passive: false });
+
+canvas.addEventListener('dblclick', e => {
+  if (state.tool !== 'select') return;
+  const g = state.glyphs[state.activeChar];
+  if (!g) return;
+  const { sx, sy } = getPos(e);
+  let best = null;
+  for (let ci = 0; ci < g.contours.length; ci++) {
+    const pts = g.contours[ci].points;
+    const len = g.contours[ci].closed ? pts.length : pts.length - 1;
+    for (let i = 0; i < len; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const sm = f2s(mx, my);
+      const d = Math.hypot(sx - sm.x, sy - sm.y);
+      if (d < 22 && (!best || d < best.d)) best = { ci, idx: i + 1, x: mx, y: my, d };
+    }
+  }
+  if (best) {
+    g.contours[best.ci].points.splice(best.idx, 0, mkNode(best.x, best.y));
+    state.selected = [{ ci: best.ci, pi: best.idx }];
+    pushHistory();
+    refreshAfterEdit();
+    toast('Node inserted');
+  }
+});
+
+function bounds(g) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, has = false;
+  for (const c of g.contours) {
+    for (const p of c.points) {
+      has = true;
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+  }
+  return has ? { minX, maxX, minY, maxY } : null;
+}
+
+function xform(g, fn) {
+  for (const c of g.contours) {
+    for (const p of c.points) {
+      const np = fn(p.x, p.y), ni = fn(p.inX, p.inY), no = fn(p.outX, p.outY);
+      p.x = Math.round(np.x); p.y = Math.round(np.y);
+      p.inX = Math.round(ni.x); p.inY = Math.round(ni.y);
+      p.outX = Math.round(no.x); p.outY = Math.round(no.y);
+    }
+  }
+}
+
+function updateInspector() {
+  const g = state.glyphs[state.activeChar];
+  if (!g) return;
+  const b = bounds(g);
+  document.getElementById('advInput').value = g.advanceWidth;
+  document.getElementById('advSlider').value = g.advanceWidth;
+  document.getElementById('lsbInput').value = b ? Math.round(b.minX) : 0;
+  document.getElementById('rsbInput').value = b ? Math.round(g.advanceWidth - b.maxX) : g.advanceWidth;
+  document.getElementById('statusGlyph').textContent = `${g.char === ' ' ? 'SP' : g.char} (U+${g.unicode.toString(16).toUpperCase().padStart(4, '0')})`;
+  document.getElementById('statusSel').textContent = `${state.selected.length} node${state.selected.length === 1 ? '' : 's'} selected`;
+  document.getElementById('statusContours').textContent = `${g.contours.length} contour${g.contours.length === 1 ? '' : 's'}`;
+  document.getElementById('contourBadge').textContent = g.contours.length;
+
+  const s = state.selected[0];
+  const node = s && g.contours[s.ci] && g.contours[s.ci].points[s.pi];
+  document.getElementById('nodeX').value = node ? node.x : '';
+  document.getElementById('nodeY').value = node ? node.y : '';
+  document.getElementById('nodeInX').value = node ? node.inX : '';
+  document.getElementById('nodeInY').value = node ? node.inY : '';
+  document.getElementById('nodeOutX').value = node ? node.outX : '';
+  document.getElementById('nodeOutY').value = node ? node.outY : '';
+
+  const cl = document.getElementById('contourList');
+  cl.innerHTML = '';
+  g.contours.forEach((ct, i) => {
+    const area = contourArea(ct);
+    const dir = area >= 0 ? 'CCW' : 'CW';
+    const row = document.createElement('div');
+    row.className = 'flex items-center justify-between px-2 py-1 bg-backdrop border border-hairline rounded text-[10px] font-mono';
+    row.innerHTML = `<span class="text-ink">#${i + 1} · ${ct.points.length}p · ${dir}</span>`;
+    const del = document.createElement('button');
+    del.textContent = '×';
+    del.className = 'text-muted hover:text-rose-400';
+    del.onclick = () => {
+      g.contours.splice(i, 1);
+      state.selected = [];
+      pushHistory();
+      refreshAfterEdit();
+    };
+    row.appendChild(del);
+    cl.appendChild(row);
+  });
+}
+
+function renderGrid() {
+  const grid = document.getElementById('glyphGrid');
+  grid.innerHTML = '';
+  const q = state.search.trim().toLowerCase();
+  const keys = Object.keys(state.glyphs).sort((a, b) => a.charCodeAt(0) - b.charCodeAt(0));
+  for (const ch of keys) {
+    const cat = ch >= 'A' && ch <= 'Z' ? 'upper' : ch >= 'a' && ch <= 'z' ? 'lower' : ch >= '0' && ch <= '9' ? 'num' : 'sym';
+    if (state.cat !== 'all' && cat !== state.cat) continue;
+    if (q && !ch.toLowerCase().includes(q)) continue;
+    const g = state.glyphs[ch];
+    const active = ch === state.activeChar;
+    const btn = document.createElement('button');
+    btn.className = `aspect-square rounded border flex flex-col items-center justify-center p-0.5 transition ${
+      active ? 'border-indigoAccent bg-indigoAccent/15' : 'border-hairline bg-backdrop hover:border-muted/50'
+    }`;
+    const mc = document.createElement('canvas');
+    mc.width = 44; mc.height = 44; mc.className = 'w-7 h-7 pointer-events-none';
+    if (g.contours.length) {
+      const mctx = mc.getContext('2d');
+      const sc = 0.035;
+      const ox = 22 - (g.advanceWidth * sc) / 2;
+      const oy = 32;
+      traceGlyph(mctx, g, (x, y) => ({ x: ox + x * sc, y: oy - y * sc }));
+      mctx.fillStyle = active ? '#a5b4fc' : '#ececf1';
+      mctx.fill('evenodd');
+    }
+    const lbl = document.createElement('span');
+    lbl.className = `text-[8px] font-mono leading-none mt-0.5 ${active ? 'text-indigoAccent' : 'text-muted'}`;
+    lbl.textContent = ch === ' ' ? 'SP' : ch;
+    btn.appendChild(mc);
+    btn.appendChild(lbl);
+    btn.onclick = () => {
+      state.activeChar = ch;
+      state.selected = [];
+      activePen = null;
+      refreshAfterEdit();
+    };
+    grid.appendChild(btn);
+  }
+  const gs = document.getElementById('ghostSelect');
+  const prev = gs.value;
+  gs.innerHTML = '<option value="" class="bg-panel">Ghost: Off</option>';
+  for (const ch of keys) {
+    if (ch === ' ') continue;
+    const o = document.createElement('option');
+    o.value = ch; o.textContent = `Ghost: ${ch}`; o.className = 'bg-panel';
+    gs.appendChild(o);
+  }
+  gs.value = prev;
+}
+
+function renderTest() {
+  const tc = document.getElementById('testCanvas');
+  const wc = document.getElementById('waterfallCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const text = document.getElementById('testInput').value || 'Alphadesign';
+  const size = Number(document.getElementById('testSize').value);
+  const lh = Number(document.getElementById('testLine').value);
+  const tr = Number(document.getElementById('testTrack').value);
+  const lines = text.split('\n');
+  const w = Math.max(300, tc.parentElement.getBoundingClientRect().width - 48);
+  const h = Math.max(150, lines.length * size * lh + 32);
+  tc.width = Math.floor(w * dpr); tc.height = Math.floor(h * dpr);
+  tc.style.width = w + 'px'; tc.style.height = h + 'px';
+  const c = tc.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  const sc = size / state.meta.unitsPerEm;
+  lines.forEach((line, li) => {
+    let x = 8;
+    const y = 16 + size * 0.85 + li * size * lh;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      const g = state.glyphs[ch];
+      if (!g) { x += size * 0.45; continue; }
+      traceGlyph(c, g, (gx, gy) => ({ x: x + gx * sc, y: y - gy * sc }));
+      c.fillStyle = '#ececf1';
+      c.fill('evenodd');
+      let adv = g.advanceWidth + tr;
+      if (i < line.length - 1 && state.kerning[ch + line[i + 1]]) adv += state.kerning[ch + line[i + 1]];
+      x += adv * sc;
+    }
+  });
+
+  const sizes = [16, 22, 32, 46];
+  const wh = sizes.reduce((a, b) => a + b * 1.4, 16);
+  wc.width = Math.floor(w * dpr); wc.height = Math.floor(wh * dpr);
+  wc.style.width = w + 'px'; wc.style.height = wh + 'px';
+  const wctx = wc.getContext('2d');
+  wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  wctx.clearRect(0, 0, w, wh);
+  let wy = 12;
+  const sample = 'The quick brown fox jumps over the lazy dog 0123456789';
+  for (const sz of sizes) {
+    const s = sz / state.meta.unitsPerEm;
+    let wx = 4;
+    const by = wy + sz * 0.85;
+    for (let i = 0; i < sample.length; i++) {
+      const g = state.glyphs[sample[i]];
+      if (!g) continue;
+      traceGlyph(wctx, g, (gx, gy) => ({ x: wx + gx * s, y: by - gy * s }));
+      wctx.fillStyle = '#d4d4d8';
+      wctx.fill('evenodd');
+      wx += g.advanceWidth * s;
+    }
+    wy += sz * 1.4;
+  }
+
+  const kg = document.getElementById('kernGrid');
+  kg.innerHTML = '';
+  Object.entries(state.kerning).forEach(([pair, val]) => {
+    const card = document.createElement('div');
+    card.className = 'bg-panel border border-hairline rounded-lg p-2.5 space-y-2';
+    const kc = document.createElement('canvas');
+    kc.width = 160; kc.height = 56; kc.className = 'w-full h-14 bg-backdrop rounded border border-hairline';
+    const kx = kc.getContext('2d');
+    const ks = 0.05;
+    let x = 48;
+    for (let i = 0; i < pair.length; i++) {
+      const g = state.glyphs[pair[i]];
+      if (g) {
+        traceGlyph(kx, g, (gx, gy) => ({ x: x + gx * ks, y: 44 - gy * ks }));
+        kx.fillStyle = '#ececf1';
+        kx.fill('evenodd');
+        x += (g.advanceWidth + (i === 0 ? val : 0)) * ks;
+      }
+    }
+    const row = document.createElement('div');
+    row.className = 'flex justify-between text-[11px] font-mono';
+    row.innerHTML = `<span class="text-ink font-semibold">${pair}</span><span class="text-indigoAccent">${val}</span>`;
+    const sl = document.createElement('input');
+    sl.type = 'range'; sl.min = '-150'; sl.max = '150'; sl.step = '5'; sl.value = val; sl.className = 'w-full';
+    sl.oninput = () => {
+      state.kerning[pair] = Number(sl.value);
+      row.lastChild.textContent = sl.value;
+      renderTest();
+    };
+    card.appendChild(kc); card.appendChild(row); card.appendChild(sl);
+    kg.appendChild(card);
+  });
+}
+
+function convertPath(otPath) {
+  const cs = [];
+  let cur = null;
+  for (const cmd of (otPath.commands || [])) {
+    if (cmd.type === 'M') {
+      cur = { closed: false, points: [mkNode(cmd.x, cmd.y)] };
+      cs.push(cur);
+    } else if (cmd.type === 'L' && cur) {
+      cur.points.push(mkNode(cmd.x, cmd.y));
+    } else if (cmd.type === 'C' && cur && cur.points.length) {
+      const prev = cur.points[cur.points.length - 1];
+      prev.outX = Math.round(cmd.x1); prev.outY = Math.round(cmd.y1);
+      cur.points.push(mkNode(cmd.x, cmd.y, cmd.x2, cmd.y2, cmd.x, cmd.y, 'corner'));
+    } else if (cmd.type === 'Q' && cur && cur.points.length) {
+      const prev = cur.points[cur.points.length - 1];
+      const c1x = prev.x + (2 / 3) * (cmd.x1 - prev.x);
+      const c1y = prev.y + (2 / 3) * (cmd.y1 - prev.y);
+      const c2x = cmd.x + (2 / 3) * (cmd.x1 - cmd.x);
+      const c2y = cmd.y + (2 / 3) * (cmd.y1 - cmd.y);
+      prev.outX = Math.round(c1x); prev.outY = Math.round(c1y);
+      cur.points.push(mkNode(cmd.x, cmd.y, c2x, c2y, cmd.x, cmd.y, 'corner'));
+    } else if (cmd.type === 'Z' && cur) {
+      cur.closed = true;
+      cur = null;
+    }
+  }
+  return cs;
+}
+
+document.getElementById('importFontInput').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const font = opentype.parse(ev.target.result);
+      state.meta.familyName = font.names.fontFamily?.en || f.name.replace(/\.(ttf|otf|woff)$/i, '');
+      state.meta.unitsPerEm = font.unitsPerEm || 1000;
+      state.meta.ascender = font.ascender || 800;
+      state.meta.descender = font.descender || -200;
+      const ng = {};
+      const max = Math.min(font.glyphs.length, 320);
+      for (let i = 0; i < max; i++) {
+        const g = font.glyphs.get(i);
+        if (!g || g.unicode === undefined) continue;
+        const ch = String.fromCharCode(g.unicode);
+        ng[ch] = {
+          char: ch,
+          unicode: g.unicode,
+          name: g.name || ch,
+          advanceWidth: Math.round(g.advanceWidth || 500),
+          contours: convertPath(g.path)
+        };
+      }
+      if (Object.keys(ng).length) {
+        state.glyphs = ng;
+        state.activeChar = ng['A'] ? 'A' : Object.keys(ng)[0];
+        pushHistory();
+        refreshAll();
+        toast(`Imported ${state.meta.familyName}`);
+      }
+    } catch (err) {
+      toast('Import failed');
+    }
+  };
+  reader.readAsArrayBuffer(f);
+  e.target.value = '';
+});
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  try {
+    const glyphs = [new opentype.Glyph({ name: '.notdef', unicode: 0, advanceWidth: 650, path: new opentype.Path() })];
+    Object.values(state.glyphs).forEach(g => {
+      const p = new opentype.Path();
+      for (const ct of g.contours) {
+        const pts = ct.points;
+        if (!pts.length) continue;
+        p.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) {
+          const pr = pts[i - 1], cr = pts[i];
+          p.curveTo(pr.outX, pr.outY, cr.inX, cr.inY, cr.x, cr.y);
+        }
+        if (ct.closed && pts.length > 1) {
+          const pr = pts[pts.length - 1], cr = pts[0];
+          p.curveTo(pr.outX, pr.outY, cr.inX, cr.inY, cr.x, cr.y);
+          p.close();
+        }
+      }
+      glyphs.push(new opentype.Glyph({ name: g.name || g.char, unicode: g.unicode, advanceWidth: g.advanceWidth, path: p }));
+    });
+    const font = new opentype.Font({
+      familyName: state.meta.familyName || 'AlphaSans',
+      styleName: state.meta.styleName || 'Regular',
+      unitsPerEm: Number(state.meta.unitsPerEm) || 1000,
+      ascender: Number(state.meta.ascender) || 800,
+      descender: Number(state.meta.descender) || -200,
+      glyphs
+    });
+    font.download(`${(state.meta.familyName || 'AlphaSans').replace(/\s+/g, '')}.ttf`);
+    toast('Exported .TTF font');
+  } catch (err) {
+    toast('Export failed');
+  }
+});
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('opacity-0');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('opacity-0'), 1800);
+}
+
+function setTool(t) {
+  state.tool = t;
+  activePen = null;
+  document.querySelectorAll('.tool-btn').forEach(b => {
+    const on = b.dataset.tool === t;
+    b.className = `tool-btn p-1.5 rounded transition ${on ? 'bg-indigoAccent text-white' : 'text-muted hover:bg-surface hover:text-ink'}`;
+  });
+  document.getElementById('statusTool').textContent = `Tool: ${t[0].toUpperCase() + t.slice(1)}`;
+  canvas.style.cursor = t === 'pan' ? 'grab' : t === 'select' ? 'default' : 'crosshair';
+  state.dirty = true;
+}
+
+function setMode(m) {
+  state.mode = m;
+  document.getElementById('viewDraw').classList.toggle('hidden', m !== 'draw');
+  document.getElementById('leftPanel').classList.toggle('hidden', m !== 'draw');
+  document.getElementById('rightPanel').classList.toggle('lg:flex', m === 'draw');
+  document.getElementById('viewTest').classList.toggle('hidden', m !== 'test');
+  document.getElementById('viewTest').classList.toggle('flex', m === 'test');
+  document.getElementById('viewInfo').classList.toggle('hidden', m !== 'info');
+  document.getElementById('viewInfo').classList.toggle('flex', m === 'info');
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    const on = b.dataset.mode === m;
+    b.className = `mode-btn px-3 py-1 text-[11px] font-medium rounded-md transition flex items-center gap-1.5 ${on ? 'bg-surface text-ink' : 'text-muted hover:text-ink'}`;
+  });
+  if (m === 'draw') resizeEditor();
+  if (m === 'test') renderTest();
+}
+
+function refreshAfterEdit() {
+  renderGrid();
+  updateInspector();
+  state.dirty = true;
+  if (state.mode === 'test') renderTest();
+}
+
+function refreshAll() {
+  document.getElementById('headerFontName').value = state.meta.familyName;
+  document.getElementById('metaFamily').value = state.meta.familyName;
+  document.getElementById('metaStyle').value = state.meta.styleName;
+  document.getElementById('metaVersion').value = state.meta.version;
+  document.getElementById('metaCopyright').value = state.meta.copyright;
+  updateUndoBtns();
+  refreshAfterEdit();
+}
+
+document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+document.querySelectorAll('.tool-btn').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+document.querySelectorAll('.cat-btn').forEach(b => b.addEventListener('click', () => {
+  state.cat = b.dataset.cat;
+  document.querySelectorAll('.cat-btn').forEach(x => {
+    x.className = `cat-btn px-1.5 py-0.5 text-[10px] font-medium rounded ${x.dataset.cat === state.cat ? 'bg-indigoAccent text-white' : 'bg-surface text-muted hover:text-ink'}`;
+  });
+  renderGrid();
+}));
+
+document.getElementById('glyphSearch').addEventListener('input', e => { state.search = e.target.value; renderGrid(); });
+document.getElementById('ghostSelect').addEventListener('change', e => { state.ghostChar = e.target.value; state.dirty = true; });
+document.getElementById('snapBtn').addEventListener('click', e => {
+  state.snap = !state.snap;
+  e.currentTarget.className = `px-2 py-1 text-[10px] font-medium rounded transition ${state.snap ? 'bg-indigoAccent text-white' : 'bg-surface border border-hairline text-muted'}`;
+});
+document.getElementById('fillBtn').addEventListener('click', e => {
+  state.fill = !state.fill;
+  e.currentTarget.className = `px-2 py-1 text-[10px] font-medium rounded transition ${state.fill ? 'bg-surface border border-hairline text-ink' : 'bg-backdrop border border-hairline text-muted'}`;
+  state.dirty = true;
+});
+document.getElementById('zoomInBtn').addEventListener('click', () => { state.zoom = Math.min(5, +(state.zoom * 1.15).toFixed(2)); document.getElementById('zoomReadout').textContent = Math.round(state.zoom * 100) + '%'; state.dirty = true; });
+document.getElementById('zoomOutBtn').addEventListener('click', () => { state.zoom = Math.max(0.25, +(state.zoom / 1.15).toFixed(2)); document.getElementById('zoomReadout').textContent = Math.round(state.zoom * 100) + '%'; state.dirty = true; });
+document.getElementById('fitBtn').addEventListener('click', () => { state.zoom = 1; state.panX = 0; state.panY = 0; document.getElementById('zoomReadout').textContent = '100%'; state.dirty = true; });
+document.getElementById('undoBtn').addEventListener('click', undo);
+document.getElementById('redoBtn').addEventListener('click', redo);
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFontInput').click());
+
+document.getElementById('headerFontName').addEventListener('input', e => { state.meta.familyName = e.target.value; document.getElementById('metaFamily').value = e.target.value; });
+document.getElementById('metaFamily').addEventListener('input', e => { state.meta.familyName = e.target.value; document.getElementById('headerFontName').value = e.target.value; });
+document.getElementById('metaStyle').addEventListener('change', e => state.meta.styleName = e.target.value);
+document.getElementById('metaVersion').addEventListener('input', e => state.meta.version = e.target.value);
+document.getElementById('metaCopyright').addEventListener('input', e => state.meta.copyright = e.target.value);
+
+['mAsc','mCap','mX','mDesc'].forEach(id => {
+  document.getElementById(id).addEventListener('input', e => {
+    const v = Number(e.target.value);
+    document.getElementById(id + 'Val').textContent = v;
+    if (id === 'mAsc') state.meta.ascender = v;
+    if (id === 'mCap') state.meta.capHeight = v;
+    if (id === 'mX') state.meta.xHeight = v;
+    if (id === 'mDesc') state.meta.descender = v;
+    state.dirty = true;
+  });
+});
+
+document.getElementById('advInput').addEventListener('change', e => { state.glyphs[state.activeChar].advanceWidth = Math.max(80, Number(e.target.value) || 500); pushHistory(); refreshAfterEdit(); });
+document.getElementById('advSlider').addEventListener('input', e => { state.glyphs[state.activeChar].advanceWidth = Number(e.target.value); updateInspector(); state.dirty = true; });
+document.getElementById('lsbInput').addEventListener('change', e => {
+  const g = state.glyphs[state.activeChar];
+  const b = bounds(g);
+  if (!b) return;
+  const dx = Number(e.target.value) - b.minX;
+  xform(g, (x, y) => ({ x: x + dx, y }));
+  g.advanceWidth = Math.max(80, Math.round(g.advanceWidth + dx));
+  pushHistory(); refreshAfterEdit();
+});
+document.getElementById('rsbInput').addEventListener('change', e => {
+  const g = state.glyphs[state.activeChar];
+  const b = bounds(g);
+  if (!b) return;
+  g.advanceWidth = Math.max(80, Math.round(b.maxX + Number(e.target.value)));
+  pushHistory(); refreshAfterEdit();
+});
+
+['nodeX','nodeY','nodeInX','nodeInY','nodeOutX','nodeOutY'].forEach(id => {
+  document.getElementById(id).addEventListener('change', e => {
+    const s = state.selected[0];
+    if (!s) return;
+    const p = state.glyphs[state.activeChar].contours[s.ci].points[s.pi];
+    const v = Number(e.target.value);
+    if (id === 'nodeX') { const d = v - p.x; p.x = v; p.inX += d; p.outX += d; }
+    if (id === 'nodeY') { const d = v - p.y; p.y = v; p.inY += d; p.outY += d; }
+    if (id === 'nodeInX') p.inX = v;
+    if (id === 'nodeInY') p.inY = v;
+    if (id === 'nodeOutX') p.outX = v;
+    if (id === 'nodeOutY') p.outY = v;
+    pushHistory(); refreshAfterEdit();
+  });
+});
+
+document.querySelectorAll('.ntype-btn').forEach(b => b.addEventListener('click', () => {
+  const g = state.glyphs[state.activeChar];
+  const t = b.dataset.ntype;
+  for (const s of state.selected) {
+    const p = g.contours[s.ci].points[s.pi];
+    p.type = t;
+    if (t !== 'corner' && p.inX === p.x && p.outX === p.x) {
+      p.inX = p.x - 40; p.outX = p.x + 40;
+    }
+  }
+  pushHistory(); refreshAfterEdit();
+}));
+
+function deleteSelected() {
+  const g = state.glyphs[state.activeChar];
+  if (!g || !state.selected.length) return;
+  const sorted = [...state.selected].sort((a, b) => b.ci - a.ci || b.pi - a.pi);
+  for (const s of sorted) {
+    const ct = g.contours[s.ci];
+    if (!ct) continue;
+    ct.points.splice(s.pi, 1);
+    if (ct.points.length < 2) g.contours.splice(s.ci, 1);
+  }
+  state.selected = [];
+  pushHistory(); refreshAfterEdit();
+}
+
+document.getElementById('deleteSelBtn').addEventListener('click', deleteSelected);
+document.getElementById('dupSelBtn').addEventListener('click', () => {
+  const g = state.glyphs[state.activeChar];
+  const s = state.selected[0];
+  if (!g || !s) return;
+  const copy = JSON.parse(JSON.stringify(g.contours[s.ci]));
+  copy.points.forEach(p => { p.x += 30; p.inX += 30; p.outX += 30; p.y += 30; p.inY += 30; p.outY += 30; });
+  g.contours.push(copy);
+  pushHistory(); refreshAfterEdit();
+});
+document.getElementById('reverseBtn').addEventListener('click', () => {
+  const g = state.glyphs[state.activeChar];
+  if (state.selected.length) {
+    const seen = new Set();
+    state.selected.forEach(s => { if (!seen.has(s.ci)) { seen.add(s.ci); reverseContour(g.contours[s.ci]); } });
+  } else {
+    g.contours.forEach(reverseContour);
+  }
+  pushHistory(); refreshAfterEdit();
+  toast('Winding reversed');
+});
+document.getElementById('closePathBtn').addEventListener('click', () => {
+  const g = state.glyphs[state.activeChar];
+  const s = state.selected[0];
+  if (!s) return;
+  const ct = g.contours[s.ci];
+  ct.closed = !ct.closed;
+  pushHistory(); refreshAfterEdit();
+});
+document.getElementById('flipHBtn').addEventListener('click', () => {
+  const g = state.glyphs[state.activeChar];
+  xform(g, (x, y) => ({ x: g.advanceWidth - x, y }));
+  pushHistory(); refreshAfterEdit();
+});
+document.getElementById('flipVBtn').addEventListener('click', () => {
+  const g = state.glyphs[state.activeChar];
+  xform(g, (x, y) => ({ x, y: state.meta.capHeight - y }));
+  pushHistory(); refreshAfterEdit();
+});
+document.getElementById('scaleUpBtn').addEventListener('click', () => {
+  const g = state.glyphs[state.activeChar];
+  const cx = g.advanceWidth / 2, cy = state.meta.capHeight / 2;
+  xform(g, (x, y) => ({ x: cx + (x - cx) * 1.05, y: cy + (y - cy) * 1.05 }));
+  pushHistory(); refreshAfterEdit();
+});
+document.getElementById('scaleDownBtn').addEventListener('click', () => {
+  const g = state.glyphs[state.activeChar];
+  const cx = g.advanceWidth / 2, cy = state.meta.capHeight / 2;
+  xform(g, (x, y) => ({ x: cx + (x - cx) * 0.95, y: cy + (y - cy) * 0.95 }));
+  pushHistory(); refreshAfterEdit();
+});
+document.getElementById('slantPosBtn').addEventListener('click', () => {
+  xform(state.glyphs[state.activeChar], (x, y) => ({ x: x + y * 0.14, y }));
+  pushHistory(); refreshAfterEdit();
+});
+document.getElementById('slantNegBtn').addEventListener('click', () => {
+  xform(state.glyphs[state.activeChar], (x, y) => ({ x: x - y * 0.14, y }));
+  pushHistory(); refreshAfterEdit();
+});
+document.getElementById('centerBtn').addEventListener('click', () => {
+  const g = state.glyphs[state.activeChar];
+  const b = bounds(g);
+  if (!b) return;
+  const dx = g.advanceWidth / 2 - (b.minX + b.maxX) / 2;
+  xform(g, (x, y) => ({ x: x + dx, y }));
+  pushHistory(); refreshAfterEdit();
+});
+document.getElementById('clearGlyphBtn').addEventListener('click', () => {
+  state.glyphs[state.activeChar].contours = [];
+  state.selected = [];
+  pushHistory(); refreshAfterEdit();
+});
+
+document.querySelectorAll('.align-btn').forEach(b => b.addEventListener('click', () => {
+  const g = state.glyphs[state.activeChar];
+  if (state.selected.length < 2) return;
+  const nodes = state.selected.map(s => g.contours[s.ci].points[s.pi]);
+  const a = b.dataset.align;
+  if (a === 'left') { const v = Math.min(...nodes.map(n => n.x)); nodes.forEach(n => { const d = v - n.x; n.x = v; n.inX += d; n.outX += d; }); }
+  if (a === 'right') { const v = Math.max(...nodes.map(n => n.x)); nodes.forEach(n => { const d = v - n.x; n.x = v; n.inX += d; n.outX += d; }); }
+  if (a === 'cx') { const v = Math.round(nodes.reduce((s, n) => s + n.x, 0) / nodes.length); nodes.forEach(n => { const d = v - n.x; n.x = v; n.inX += d; n.outX += d; }); }
+  if (a === 'top') { const v = Math.max(...nodes.map(n => n.y)); nodes.forEach(n => { const d = v - n.y; n.y = v; n.inY += d; n.outY += d; }); }
+  if (a === 'bottom') { const v = Math.min(...nodes.map(n => n.y)); nodes.forEach(n => { const d = v - n.y; n.y = v; n.inY += d; n.outY += d; }); }
+  if (a === 'cy') { const v = Math.round(nodes.reduce((s, n) => s + n.y, 0) / nodes.length); nodes.forEach(n => { const d = v - n.y; n.y = v; n.inY += d; n.outY += d; }); }
+  pushHistory(); refreshAfterEdit();
+}));
+
+document.getElementById('batchItalicBtn').addEventListener('click', () => {
+  Object.values(state.glyphs).forEach(g => xform(g, (x, y) => ({ x: x + y * 0.17, y })));
+  pushHistory(); refreshAll(); toast('Italicized all glyphs');
+});
+document.getElementById('batchWideBtn').addEventListener('click', () => {
+  Object.values(state.glyphs).forEach(g => { xform(g, (x, y) => ({ x: x * 1.06, y })); g.advanceWidth = Math.round(g.advanceWidth * 1.06); });
+  pushHistory(); refreshAll(); toast('Widened all glyphs');
+});
+document.getElementById('batchSpaceBtn').addEventListener('click', () => {
+  Object.values(state.glyphs).forEach(g => {
+    const b = bounds(g);
+    if (!b) return;
+    const dx = 60 - b.minX;
+    xform(g, (x, y) => ({ x: x + dx, y }));
+    g.advanceWidth = Math.round(b.maxX - b.minX + 120);
+  });
+  pushHistory(); refreshAll(); toast('Normalized spacing');
+});
+document.getElementById('resetStarterBtn').addEventListener('click', () => {
+  state.glyphs = buildStarterFont();
+  state.activeChar = 'A';
+  state.selected = [];
+  pushHistory(); refreshAll(); toast('Starter font restored');
+});
+
+document.getElementById('testInput').addEventListener('input', renderTest);
+document.getElementById('testSize').addEventListener('input', e => { document.getElementById('testSizeVal').textContent = e.target.value + 'px'; renderTest(); });
+document.getElementById('testLine').addEventListener('input', e => { document.getElementById('testLineVal').textContent = e.target.value; renderTest(); });
+document.getElementById('testTrack').addEventListener('input', e => { document.getElementById('testTrackVal').textContent = e.target.value; renderTest(); });
+document.querySelectorAll('.sample-btn').forEach(b => b.addEventListener('click', () => { document.getElementById('testInput').value = b.dataset.sample; renderTest(); }));
+
+const modal = document.getElementById('addModal');
+document.getElementById('addGlyphBtn').addEventListener('click', () => modal.classList.remove('hidden'));
+document.getElementById('closeModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
+document.getElementById('cancelModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
+document.getElementById('confirmAddBtn').addEventListener('click', () => {
+  const cVal = document.getElementById('newCharInput').value.trim();
+  const hVal = document.getElementById('newHexInput').value.trim();
+  const ch = cVal || (hVal ? String.fromCharCode(parseInt(hVal, 16)) : '');
+  if (!ch) return;
+  if (!state.glyphs[ch]) state.glyphs[ch] = { char: ch, unicode: ch.charCodeAt(0), name: ch, advanceWidth: 550, contours: [] };
+  state.activeChar = ch;
+  document.getElementById('newCharInput').value = '';
+  document.getElementById('newHexInput').value = '';
+  modal.classList.add('hidden');
+  pushHistory(); refreshAll(); toast(`Added "${ch}"`);
+});
+
+window.addEventListener('keydown', e => {
+  if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { spaceDown = true; e.preventDefault(); return; }
+  if (k === 'escape') { activePen = null; state.selected = []; state.dirty = true; updateInspector(); return; }
+  if ((e.metaKey || e.ctrlKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.metaKey || e.ctrlKey) && k === 'd') { e.preventDefault(); document.getElementById('dupSelBtn').click(); return; }
+  if ((e.metaKey || e.ctrlKey) && k === 'c') {
+    const s = state.selected[0];
+    if (s) state.clipboard = JSON.parse(JSON.stringify(state.glyphs[state.activeChar].contours[s.ci]));
+    return;
+  }
+  if ((e.metaKey || e.ctrlKey) && k === 'v') {
+    if (state.clipboard) {
+      const cp = JSON.parse(JSON.stringify(state.clipboard));
+      cp.points.forEach(p => { p.x += 20; p.inX += 20; p.outX += 20; p.y += 20; p.inY += 20; p.outY += 20; });
+      state.glyphs[state.activeChar].contours.push(cp);
+      pushHistory(); refreshAfterEdit();
+    }
+    return;
+  }
+  if (k === 'backspace' || k === 'delete') { e.preventDefault(); deleteSelected(); return; }
+  if (k === 'v' || k === 'a') setTool('select');
+  else if (k === 'p') setTool('pen');
+  else if (k === 'r') setTool('rect');
+  else if (k === 'o') setTool('ellipse');
+  else if (k === 'h') setTool('pan');
+  else if (k === '0') document.getElementById('fitBtn').click();
+  else if (k === '=' || k === '+') document.getElementById('zoomInBtn').click();
+  else if (k === '-') document.getElementById('zoomOutBtn').click();
+});
+
+window.addEventListener('keyup', e => { if (e.key === ' ') spaceDown = false; });
+window.addEventListener('resize', () => {
+  if (state.mode === 'draw') resizeEditor();
+  if (state.mode === 'test') renderTest();
+});
+
+window.onload = () => {
+  lucide.createIcons();
+  if (!loadStorage()) state.glyphs = buildStarterFont();
+  pushHistory();
+  refreshAll();
+  resizeEditor();
+  requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>
